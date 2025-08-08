@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Try Out CBT - Bahasa Indonesia Kelas 4</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        .matcha-gradient {
+            background: linear-gradient(135deg, #8FBC8F 0%, #FFA500 100%);
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+    </style>
+</head>
+<body class="matcha-gradient min-h-screen">
+    <!-- Halaman Beranda -->
+    <div id="homepage" class="min-h-screen flex flex-col items-center justify-center p-6">
+        <div class="bg-white/90 backdrop-blur-sm rounded-3xl shadow-2xl p-8 max-w-2xl w-full text-center fade-in">
+            <!-- Logo Sekolah -->
+            <div class="mb-8">
+                <img src="https://iili.io/FjH584s.png" alt="Logo Sekolah" class="w-24 h-24 mx-auto rounded-full shadow-lg">
+            </div>
+            
+            <h1 class="text-4xl font-bold text-gray-800 mb-4">Try Out CBT</h1>
+            <h2 class="text-2xl font-semibold text-green-700 mb-2">Bahasa Indonesia</h2>
+            <p class="text-lg text-gray-600 mb-8">Kelas 4 - BAB 1</p>
+            
+            <div class="bg-blue-50 rounded-xl p-6 mb-8">
+                <h3 class="text-xl font-semibold text-blue-800 mb-4">Petunjuk Ujian:</h3>
+                <ul class="text-left text-blue-700 space-y-2">
+                    <li>• Jumlah soal: 20 pertanyaan</li>
+                    <li>• Waktu: 30 menit</li>
+                    <li>• Pilih salah satu jawaban yang paling tepat</li>
+                    <li>• Soal dan pilihan jawaban akan diacak</li>
+                    <li>• Klik "Selesai" untuk melihat hasil</li>
+                </ul>
+            </div>
+            
+            <div class="mb-6">
+                <label class="block text-lg font-medium text-gray-700 mb-2">Nama Peserta:</label>
+                <input type="text" id="studentName" class="w-full px-4 py-3 border-2 border-gray-300 rounded-xl focus:border-green-500 focus:outline-none text-lg" placeholder="Masukkan nama Anda">
+            </div>
+            
+            <button onclick="startQuiz()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-4 px-8 rounded-xl text-xl transition-all duration-300 pulse-animation shadow-lg">
+                🚀 MULAI UJIAN
+            </button>
+        </div>
+    </div>
+
+    <!-- Halaman Quiz -->
+    <div id="quizpage" class="hidden min-h-screen p-6">
+        <div class="max-w-4xl mx-auto">
+            <!-- Header Quiz -->
+            <div class="bg-white/90 backdrop-blur-sm rounded-2xl shadow-xl p-6 mb-6">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-800">Try Out Bahasa Indonesia</h2>
+                        <p class="text-gray-600">Peserta: <span id="currentStudent" class="font-semibold"></span></p>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-3xl font-bold text-red-600" id="timer">30:00</div>
+                        <div class="text-sm text-gray-600">Waktu Tersisa</div>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <div class="bg-gray-200 rounded-full h-3">
+                        <div id="progressBar" class="bg-green-500 h-3 rounded-full transition-all duration-300" style="width: 5%"></div>
+                    </div>
+                    <p class="text-sm text-gray-600 mt-2">Soal <span id="currentQuestion">1</span> dari 20</p>
+                </div>
+            </div>
+
+            <!-- Soal -->
+            <div class="bg-white/90 backdrop-blur-sm rounded-2xl shadow-xl p-8 fade-in">
+                <div class="mb-6">
+                    <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium">
+                        Soal <span id="questionNumber">1</span>
+                    </span>
+                </div>
+                
+                <h3 class="text-xl font-semibold text-gray-800 mb-8 leading-relaxed" id="questionText"></h3>
+                
+                <div class="space-y-4" id="optionsContainer"></div>
+                
+                <div class="flex justify-between mt-8">
+                    <button onclick="previousQuestion()" id="prevBtn" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-3 px-6 rounded-xl transition-all duration-300 disabled:opacity-50" disabled>
+                        ← Sebelumnya
+                    </button>
+                    <button onclick="nextQuestion()" id="nextBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-xl transition-all duration-300">
+                        Selanjutnya →
+                    </button>
+                    <button onclick="finishQuiz()" id="finishBtn" class="hidden bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-xl transition-all duration-300">
+                        🏁 Selesai
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Halaman Hasil -->
+    <div id="resultpage" class="hidden min-h-screen flex items-center justify-center p-6">
+        <div class="bg-white/90 backdrop-blur-sm rounded-3xl shadow-2xl p-8 max-w-2xl w-full text-center fade-in">
+            <div class="mb-8">
+                <div class="text-6xl mb-4">🎉</div>
+                <h2 class="text-3xl font-bold text-gray-800 mb-2">Ujian Selesai!</h2>
+                <p class="text-lg text-gray-600">Terima kasih telah mengikuti Try Out</p>
+            </div>
+            
+            <div class="bg-gradient-to-r from-blue-50 to-green-50 rounded-2xl p-6 mb-8">
+                <h3 class="text-2xl font-bold text-gray-800 mb-4">Hasil Ujian</h3>
+                <div class="grid grid-cols-2 gap-4 text-left mb-6">
+                    <div>
+                        <p class="text-gray-600">Nama:</p>
+                        <p class="font-semibold text-lg" id="finalName"></p>
+                    </div>
+                    <div>
+                        <p class="text-gray-600">Nilai:</p>
+                        <p class="font-bold text-3xl text-green-600" id="finalScore"></p>
+                    </div>
+                    <div>
+                        <p class="text-gray-600">Benar:</p>
+                        <p class="font-semibold text-lg text-green-600" id="correctAnswers"></p>
+                    </div>
+                    <div>
+                        <p class="text-gray-600">Salah:</p>
+                        <p class="font-semibold text-lg text-red-600" id="wrongAnswers"></p>
+                    </div>
+                </div>
+                
+                <!-- Peringkat -->
+                <div class="bg-white rounded-xl p-4 border-2 border-yellow-300">
+                    <div class="flex items-center justify-center mb-2">
+                        <span class="text-4xl" id="rankIcon">🏆</span>
+                    </div>
+                    <h4 class="text-xl font-bold text-gray-800 mb-2">Peringkat Anda</h4>
+                    <p class="text-3xl font-bold" id="studentRank"></p>
+                    <p class="text-sm text-gray-600 mt-2" id="rankDescription"></p>
+                </div>
+            </div>
+            
+            <div class="space-y-4">
+                <button onclick="restartQuiz()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-xl transition-all duration-300 w-full">
+                    🔄 Ulangi Ujian
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel Admin -->
+    <div id="adminpanel" class="hidden min-h-screen p-6">
+        <div class="max-w-6xl mx-auto">
+            <!-- Header Admin -->
+            <div class="bg-white/90 backdrop-blur-sm rounded-2xl shadow-xl p-6 mb-6">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h2 class="text-3xl font-bold text-gray-800">Panel Admin</h2>
+                        <p class="text-gray-600">Kelola data hasil ujian peserta</p>
+                    </div>
+                    <button onclick="showHomepage()" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-xl transition-all duration-300">
+                        🏠 Kembali ke Beranda
+                    </button>
+                </div>
+            </div>
+
+            <!-- Statistik -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+                <div class="bg-white/90 backdrop-blur-sm rounded-xl shadow-lg p-6 text-center">
+                    <div class="text-3xl mb-2">👥</div>
+                    <h3 class="text-lg font-semibold text-gray-700">Total Peserta</h3>
+                    <p class="text-2xl font-bold text-blue-600" id="totalParticipants">0</p>
+                </div>
+                <div class="bg-white/90 backdrop-blur-sm rounded-xl shadow-lg p-6 text-center">
+                    <div class="text-3xl mb-2">📊</div>
+                    <h3 class="text-lg font-semibold text-gray-700">Rata-rata Nilai</h3>
+                    <p class="text-2xl font-bold text-green-600" id="averageScore">0</p>
+                </div>
+                <div class="bg-white/90 backdrop-blur-sm rounded-xl shadow-lg p-6 text-center">
+                    <div class="text-3xl mb-2">🏆</div>
+                    <h3 class="text-lg font-semibold text-gray-700">Nilai Tertinggi</h3>
+                    <p class="text-2xl font-bold text-yellow-600" id="highestScore">0</p>
+                </div>
+                <div class="bg-white/90 backdrop-blur-sm rounded-xl shadow-lg p-6 text-center">
+                    <div class="text-3xl mb-2">📉</div>
+                    <h3 class="text-lg font-semibold text-gray-700">Nilai Terendah</h3>
+                    <p class="text-2xl font-bold text-red-600" id="lowestScore">0</p>
+                </div>
+            </div>
+
+            <!-- Tabel Data Peserta -->
+            <div class="bg-white/90 backdrop-blur-sm rounded-2xl shadow-xl p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-2xl font-bold text-gray-800">Data Hasil Ujian</h3>
+                    <div class="space-x-4">
+                        <button onclick="exportAllToExcel()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-xl transition-all duration-300">
+                            📊 Export Semua ke Excel
+                        </button>
+                        <button onclick="clearAllData()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-xl transition-all duration-300">
+                            🗑️ Hapus Semua Data
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full table-auto">
+                        <thead>
+                            <tr class="bg-gray-100">
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">No</th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">Nama Peserta</th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">Tanggal</th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">Waktu</th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">Nilai</th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">Benar</th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">Salah</th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">Peringkat</th>
+                                <th class="px-4 py-3 text-left font-semibold text-gray-700">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="participantsTable">
+                            <tr>
+                                <td colspan="9" class="px-4 py-8 text-center text-gray-500">
+                                    Belum ada data peserta
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tombol Admin (Hidden) -->
+    <div class="fixed bottom-4 right-4">
+        <button onclick="showAdminLogin()" class="bg-purple-600 hover:bg-purple-700 text-white p-3 rounded-full shadow-lg transition-all duration-300" title="Admin Panel">
+            ⚙️
+        </button>
+    </div>
+
+    <!-- Modal Login Admin -->
+    <div id="adminLoginModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4">
+            <h3 class="text-2xl font-bold text-gray-800 mb-6 text-center">Login Admin</h3>
+            <div class="mb-4">
+                <label class="block text-gray-700 font-medium mb-2">Username:</label>
+                <input type="text" id="adminUsername" class="w-full px-4 py-3 border-2 border-gray-300 rounded-xl focus:border-purple-500 focus:outline-none" placeholder="Masukkan username">
+            </div>
+            <div class="mb-6">
+                <label class="block text-gray-700 font-medium mb-2">Password:</label>
+                <input type="password" id="adminPassword" class="w-full px-4 py-3 border-2 border-gray-300 rounded-xl focus:border-purple-500 focus:outline-none" placeholder="Masukkan password">
+            </div>
+            <div class="flex space-x-4">
+                <button onclick="adminLogin()" class="flex-1 bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-xl transition-all duration-300">
+                    Masuk
+                </button>
+                <button onclick="closeAdminLogin()" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white font-bold py-3 px-6 rounded-xl transition-all duration-300">
+                    Batal
+                </button>
+            </div>
+            <p class="text-sm text-gray-500 mt-4 text-center">
+                Default: admin / admin123
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Data soal dan jawaban
+        const questionsData = [
+            {
+                question: "Ketika kita membaca kamus atau ensiklopedia, teknik membaca yang tepat digunakan adalah....",
+                options: ["membaca nyaring", "membaca pemahaman", "membaca cepat", "membaca memindai"],
+                correct: 3
+            },
+            {
+                question: "Sebuah kalimat yang lengkap harus memiliki unsur . . . .",
+                options: ["subjek dan objek saja", "objek dan keterangan", "subjek, predikat, objek, dan keterangan", "predikat dan objek"],
+                correct: 2
+            },
+            {
+                question: "Ayah mencuci mobil setiap minggu. Pola susunan kalimat tersebut adalah",
+                options: ["S-P-O-K", "S-P-K-O", "K-S-P-O", "O-P-S-K"],
+                correct: 0
+            },
+            {
+                question: "Contoh kalimat transitif adalah...",
+                options: ["Ratih membuat kue.", "Janis menangis terharu.", "Marta berjalan dengan riang.", "Levi melangkah maju."],
+                correct: 0
+            },
+            {
+                question: "Contoh kalimat intransitif adalah...",
+                options: ["Ibu menggoreng tempe", "Lutfi pembuat kerajinan tangan", "Aldi benyanyi dengan merdu.", "Narin membeli buku cerita anak."],
+                correct: 2
+            },
+            {
+                question: "Daftar kata istilah dalam kamus atau ensiklopédia disusun berdasarkan . . . .",
+                options: ["urutan abjad", "arti / maknanya", "pemakaian kafanya", "kedudukan katany"],
+                correct: 0
+            },
+            {
+                question: "Urutan kata yang sesuai abjad adalah . . . .",
+                options: ["nutrisi, gizi, zat", "batang, daun, pohon", "ceramah, sopan, rapi", "padat, cair, pas"],
+                correct: 1
+            },
+            {
+                question: "Teknik membaca untuk mencari informasi secara detail sering disebut sebagai teknik membaca....",
+                options: ["sekilas", "singkat", "intensif", "cepat"],
+                correct: 2
+            },
+            {
+                question: "Perhatikan kalimat berikut! Tasya menyanyi dengan riang. Kalimat tersebut memiliki keterangan . . . .",
+                options: ["cara", "tempat", "waktu", "keterangan"],
+                correct: 0
+            },
+            {
+                question: "Perhatikan kalimat berikut! Kakak membuat kue di dapur. \"di dapur\" pada kalimat tersebut berkedudukan sebagai....",
+                options: ["subjek", "objek", "pelengkap", "keterangan"],
+                correct: 3
+            },
+            {
+                question: "Perhatikan kalimat rumpang berikut! Amira membuat [...] bersama ibu. kata yang tepat untuk melengkapi kalimat tersebut adalah ....",
+                options: ["kue", "masak", "bersama", "dengan"],
+                correct: 0
+            },
+            {
+                question: "Perhatikan kalimat rumpang berikut! Rudi sangat pandai [...] sepeda. Kata yang tepat untuk melengkapi kalimat tersebut adalah ......",
+                options: ["membuat", "membawa", "memperbaiki", "membuang"],
+                correct: 2
+            },
+            {
+                question: "Perhatikan kalimat rumpang berikut! Laila bersandar di tembok. Kalimat yang sejenis dengan kalimat tersebut adalah....",
+                options: ["Lala menyiram bunga.", "Nanda mengambil baju.", "Alika berkebun di halaman.", "Dafi meminum kopi."],
+                correct: 2
+            },
+            {
+                question: "Pramesti sedang memeriksa jadual keberangkatan kereta. Kata yang tidak baku pada kalimat tersebut adalah.....",
+                options: ["kereta", "memeriksa", "keberangkatan", "jadual"],
+                correct: 3
+            },
+            {
+                question: "Anak zaman sekarang terampil dalam bidang teknologi. Arti kata terampil adalah",
+                options: ["ahli membuat sesuatu", "cakap menggunakan sesuatu", "pandai mengerjakan tugas", "lihai menyelesaikan masalah"],
+                correct: 2
+            },
+            {
+                question: "Berat badannya menurun drastis setelah demam selama seminggu. Makna kata \"drastis\" adalah ....",
+                options: ["lambat", "keras", "pesat", "normal"],
+                correct: 2
+            },
+            {
+                question: "Ketakutan yang sangat berlebihan terhadap benda atau keadaan tertentu disebut . . . .",
+                options: ["gagasan", "fobia", "inteleksia", "autonesia"],
+                correct: 1
+            },
+            {
+                question: "Hal yang dapat kamu lakukan jika temanmu mengalami gejala fobia, kecuali . . . .",
+                options: ["memeluknya", "mengajaknya menjauh dari benda yang membuatnya takut", "mengalihkan perhatiannya ke hal lain.", "mengajaknya bermain"],
+                correct: 3
+            },
+            {
+                question: "Fobia terhadap guntur dan kilat disebut . . . .",
+                options: ["Ofidiofobia", "Koulrofobia", "Astrafobia", "Arakhnofobia"],
+                correct: 2
+            },
+            {
+                question: "Untuk mencari arti kata memotong di kamus, maka kita harus mencari di bagian huruf . . . .",
+                options: ["m", "p", "t", "o"],
+                correct: 1
+            }
+        ];
+
+        // Variabel global
+        let currentQuestionIndex = 0;
+        let userAnswers = [];
+        let shuffledQuestions = [];
+        let studentName = '';
+        let timeLeft = 1800; // 30 menit dalam detik
+        let timerInterval;
+        let startTime;
+        let participantsData = JSON.parse(localStorage.getItem('participantsData')) || [];
+
+        // Fungsi untuk mengacak array
+        function shuffleArray(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        // Fungsi untuk mengacak soal dan pilihan jawaban
+        function prepareQuestions() {
+            shuffledQuestions = shuffleArray(questionsData).map(q => {
+                const shuffledOptions = shuffleArray(q.options.map((option, index) => ({
+                    text: option,
+                    originalIndex: index
+                })));
+                
+                const newCorrectIndex = shuffledOptions.findIndex(option => 
+                    option.originalIndex === q.correct
+                );
+                
+                return {
+                    question: q.question,
+                    options: shuffledOptions.map(option => option.text),
+                    correct: newCorrectIndex
+                };
+            });
+            
+            userAnswers = new Array(shuffledQuestions.length).fill(-1);
+        }
+
+        // Fungsi memulai quiz
+        function startQuiz() {
+            const nameInput = document.getElementById('studentName').value.trim();
+            if (!nameInput) {
+                alert('Silakan masukkan nama Anda terlebih dahulu!');
+                return;
+            }
+            
+            studentName = nameInput;
+            document.getElementById('currentStudent').textContent = studentName;
+            
+            prepareQuestions();
+            startTime = new Date();
+            
+            document.getElementById('homepage').classList.add('hidden');
+            document.getElementById('quizpage').classList.remove('hidden');
+            
+            startTimer();
+            displayQuestion();
+        }
+
+        // Fungsi timer
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                const minutes = Math.floor(timeLeft / 60);
+                const seconds = timeLeft % 60;
+                document.getElementById('timer').textContent = 
+                    `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    finishQuiz();
+                }
+            }, 1000);
+        }
+
+        // Fungsi menampilkan soal
+        function displayQuestion() {
+            const question = shuffledQuestions[currentQuestionIndex];
+            
+            document.getElementById('questionNumber').textContent = currentQuestionIndex + 1;
+            document.getElementById('currentQuestion').textContent = currentQuestionIndex + 1;
+            document.getElementById('questionText').textContent = question.question;
+            
+            const optionsContainer = document.getElementById('optionsContainer');
+            optionsContainer.innerHTML = '';
+            
+            question.options.forEach((option, index) => {
+                const optionDiv = document.createElement('div');
+                optionDiv.className = 'option-item';
+                
+                const isSelected = userAnswers[currentQuestionIndex] === index;
+                
+                optionDiv.innerHTML = `
+                    <label class="flex items-center p-4 border-2 rounded-xl cursor-pointer transition-all duration-300 hover:bg-blue-50 ${isSelected ? 'border-blue-500 bg-blue-50' : 'border-gray-200'}">
+                        <input type="radio" name="answer" value="${index}" class="mr-4 w-5 h-5 text-blue-600" ${isSelected ? 'checked' : ''}>
+                        <span class="text-lg">${String.fromCharCode(97 + index)}. ${option}</span>
+                    </label>
+                `;
+                
+                optionsContainer.appendChild(optionDiv);
+            });
+            
+            // Event listener untuk pilihan jawaban
+            document.querySelectorAll('input[name="answer"]').forEach(input => {
+                input.addEventListener('change', (e) => {
+                    userAnswers[currentQuestionIndex] = parseInt(e.target.value);
+                    updateOptionStyles();
+                });
+            });
+            
+            // Update progress bar
+            const progress = ((currentQuestionIndex + 1) / shuffledQuestions.length) * 100;
+            document.getElementById('progressBar').style.width = `${progress}%`;
+            
+            // Update tombol navigasi
+            document.getElementById('prevBtn').disabled = currentQuestionIndex === 0;
+            
+            if (currentQuestionIndex === shuffledQuestions.length - 1) {
+                document.getElementById('nextBtn').classList.add('hidden');
+                document.getElementById('finishBtn').classList.remove('hidden');
+            } else {
+                document.getElementById('nextBtn').classList.remove('hidden');
+                document.getElementById('finishBtn').classList.add('hidden');
+            }
+        }
+
+        // Fungsi update style pilihan
+        function updateOptionStyles() {
+            document.querySelectorAll('.option-item label').forEach((label, index) => {
+                const input = label.querySelector('input');
+                if (input.checked) {
+                    label.className = 'flex items-center p-4 border-2 rounded-xl cursor-pointer transition-all duration-300 hover:bg-blue-50 border-blue-500 bg-blue-50';
+                } else {
+                    label.className = 'flex items-center p-4 border-2 rounded-xl cursor-pointer transition-all duration-300 hover:bg-blue-50 border-gray-200';
+                }
+            });
+        }
+
+        // Fungsi soal sebelumnya
+        function previousQuestion() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                displayQuestion();
+            }
+        }
+
+        // Fungsi soal selanjutnya
+        function nextQuestion() {
+            if (currentQuestionIndex < shuffledQuestions.length - 1) {
+                currentQuestionIndex++;
+                displayQuestion();
+            }
+        }
+
+        // Fungsi selesai quiz
+        function finishQuiz() {
+            clearInterval(timerInterval);
+            
+            let correctCount = 0;
+            shuffledQuestions.forEach((question, index) => {
+                if (userAnswers[index] === question.correct) {
+                    correctCount++;
+                }
+            });
+            
+            const score = Math.round((correctCount / shuffledQuestions.length) * 100);
+            const wrongCount = shuffledQuestions.length - correctCount;
+            const endTime = new Date();
+            const duration = Math.round((endTime - startTime) / 1000 / 60);
+            
+            // Simpan data peserta
+            const participantData = {
+                name: studentName,
+                date: new Date().toLocaleDateString('id-ID'),
+                time: endTime.toLocaleTimeString('id-ID'),
+                score: score,
+                correct: correctCount,
+                wrong: wrongCount,
+                duration: duration,
+                timestamp: endTime.getTime()
+            };
+            
+            participantsData.push(participantData);
+            localStorage.setItem('participantsData', JSON.stringify(participantsData));
+            
+            // Hitung peringkat
+            const sortedData = [...participantsData].sort((a, b) => b.score - a.score);
+            const rank = sortedData.findIndex(p => p.timestamp === participantData.timestamp) + 1;
+            
+            document.getElementById('finalName').textContent = studentName;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('correctAnswers').textContent = `${correctCount} soal`;
+            document.getElementById('wrongAnswers').textContent = `${wrongCount} soal`;
+            
+            // Tampilkan peringkat
+            displayRank(rank, score);
+            
+            document.getElementById('quizpage').classList.add('hidden');
+            document.getElementById('resultpage').classList.remove('hidden');
+        }
+
+        // Fungsi menampilkan peringkat
+        function displayRank(rank, score) {
+            const rankElement = document.getElementById('studentRank');
+            const rankIcon = document.getElementById('rankIcon');
+            const rankDescription = document.getElementById('rankDescription');
+            
+            let icon, color, description;
+            
+            if (rank === 1) {
+                icon = '🥇';
+                color = 'text-yellow-500';
+                description = 'Selamat! Anda mendapat peringkat terbaik!';
+            } else if (rank === 2) {
+                icon = '🥈';
+                color = 'text-gray-400';
+                description = 'Hebat! Anda di peringkat kedua!';
+            } else if (rank === 3) {
+                icon = '🥉';
+                color = 'text-orange-500';
+                description = 'Bagus! Anda di peringkat ketiga!';
+            } else if (score >= 80) {
+                icon = '⭐';
+                color = 'text-blue-500';
+                description = 'Nilai sangat baik! Terus pertahankan!';
+            } else if (score >= 60) {
+                icon = '👍';
+                color = 'text-green-500';
+                description = 'Nilai cukup baik, tingkatkan lagi!';
+            } else {
+                icon = '💪';
+                color = 'text-red-500';
+                description = 'Semangat! Belajar lebih giat lagi!';
+            }
+            
+            rankIcon.textContent = icon;
+            rankElement.textContent = `Peringkat ${rank}`;
+            rankElement.className = `text-3xl font-bold ${color}`;
+            rankDescription.textContent = description;
+        }
+
+        // Fungsi export ke Excel
+        function exportToExcel() {
+            const endTime = new Date();
+            const duration = Math.round((endTime - startTime) / 1000 / 60); // dalam menit
+            
+            let correctCount = 0;
+            const detailAnswers = shuffledQuestions.map((question, index) => {
+                const isCorrect = userAnswers[index] === question.correct;
+                if (isCorrect) correctCount++;
+                
+                return {
+                    'No': index + 1,
+                    'Soal': question.question,
+                    'Jawaban Benar': String.fromCharCode(97 + question.correct) + '. ' + question.options[question.correct],
+                    'Jawaban Peserta': userAnswers[index] !== -1 ? String.fromCharCode(97 + userAnswers[index]) + '. ' + question.options[userAnswers[index]] : 'Tidak dijawab',
+                    'Status': isCorrect ? 'Benar' : 'Salah'
+                };
+            });
+            
+            const score = Math.round((correctCount / shuffledQuestions.length) * 100);
+            
+            const summary = [{
+                'Nama Peserta': studentName,
+                'Tanggal': new Date().toLocaleDateString('id-ID'),
+                'Waktu Mulai': startTime.toLocaleTimeString('id-ID'),
+                'Waktu Selesai': endTime.toLocaleTimeString('id-ID'),
+                'Durasi (menit)': duration,
+                'Total Soal': shuffledQuestions.length,
+                'Jawaban Benar': correctCount,
+                'Jawaban Salah': shuffledQuestions.length - correctCount,
+                'Nilai': score
+            }];
+            
+            const wb = XLSX.utils.book_new();
+            
+            const summaryWs = XLSX.utils.json_to_sheet(summary);
+            XLSX.utils.book_append_sheet(wb, summaryWs, 'Ringkasan');
+            
+            const detailWs = XLSX.utils.json_to_sheet(detailAnswers);
+            XLSX.utils.book_append_sheet(wb, detailWs, 'Detail Jawaban');
+            
+            const fileName = `TryOut_${studentName}_${new Date().toISOString().split('T')[0]}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+        }
+
+        // Fungsi restart quiz
+        function restartQuiz() {
+            currentQuestionIndex = 0;
+            userAnswers = [];
+            timeLeft = 1800;
+            
+            document.getElementById('resultpage').classList.add('hidden');
+            document.getElementById('homepage').classList.remove('hidden');
+            document.getElementById('studentName').value = '';
+        }
+
+        // Fungsi Admin
+        function showAdminLogin() {
+            document.getElementById('adminLoginModal').classList.remove('hidden');
+        }
+
+        function closeAdminLogin() {
+            document.getElementById('adminLoginModal').classList.add('hidden');
+            document.getElementById('adminUsername').value = '';
+            document.getElementById('adminPassword').value = '';
+        }
+
+        function adminLogin() {
+            const username = document.getElementById('adminUsername').value;
+            const password = document.getElementById('adminPassword').value;
+            
+            if (username === 'admin' && password === 'admin123') {
+                closeAdminLogin();
+                showAdminPanel();
+            } else {
+                alert('Username atau password salah!');
+            }
+        }
+
+        function showAdminPanel() {
+            document.getElementById('homepage').classList.add('hidden');
+            document.getElementById('quizpage').classList.add('hidden');
+            document.getElementById('resultpage').classList.add('hidden');
+            document.getElementById('adminpanel').classList.remove('hidden');
+            
+            updateAdminStats();
+            displayParticipantsTable();
+        }
+
+        function showHomepage() {
+            document.getElementById('adminpanel').classList.add('hidden');
+            document.getElementById('homepage').classList.remove('hidden');
+        }
+
+        function updateAdminStats() {
+            const total = participantsData.length;
+            const scores = participantsData.map(p => p.score);
+            const average = total > 0 ? Math.round(scores.reduce((a, b) => a + b, 0) / total) : 0;
+            const highest = total > 0 ? Math.max(...scores) : 0;
+            const lowest = total > 0 ? Math.min(...scores) : 0;
+            
+            document.getElementById('totalParticipants').textContent = total;
+            document.getElementById('averageScore').textContent = average;
+            document.getElementById('highestScore').textContent = highest;
+            document.getElementById('lowestScore').textContent = lowest;
+        }
+
+        function displayParticipantsTable() {
+            const tableBody = document.getElementById('participantsTable');
+            
+            if (participantsData.length === 0) {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="9" class="px-4 py-8 text-center text-gray-500">
+                            Belum ada data peserta
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            // Urutkan berdasarkan nilai tertinggi
+            const sortedData = [...participantsData].sort((a, b) => b.score - a.score);
+            
+            tableBody.innerHTML = sortedData.map((participant, index) => {
+                const rank = index + 1;
+                let rankIcon = '';
+                
+                if (rank === 1) rankIcon = '🥇';
+                else if (rank === 2) rankIcon = '🥈';
+                else if (rank === 3) rankIcon = '🥉';
+                else rankIcon = rank;
+                
+                return `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="px-4 py-3">${index + 1}</td>
+                        <td class="px-4 py-3 font-medium">${participant.name}</td>
+                        <td class="px-4 py-3">${participant.date}</td>
+                        <td class="px-4 py-3">${participant.time}</td>
+                        <td class="px-4 py-3">
+                            <span class="font-bold ${participant.score >= 80 ? 'text-green-600' : participant.score >= 60 ? 'text-yellow-600' : 'text-red-600'}">
+                                ${participant.score}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 text-green-600">${participant.correct}</td>
+                        <td class="px-4 py-3 text-red-600">${participant.wrong}</td>
+                        <td class="px-4 py-3 text-center text-lg">${rankIcon}</td>
+                        <td class="px-4 py-3">
+                            <button onclick="exportSingleToExcel(${participant.timestamp})" class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded text-sm mr-2">
+                                📊 Export
+                            </button>
+                            <button onclick="deleteParticipant(${participant.timestamp})" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm">
+                                🗑️ Hapus
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function exportAllToExcel() {
+            if (participantsData.length === 0) {
+                alert('Tidak ada data untuk diekspor!');
+                return;
+            }
+            
+            const sortedData = [...participantsData].sort((a, b) => b.score - a.score);
+            const dataWithRank = sortedData.map((participant, index) => ({
+                'Peringkat': index + 1,
+                'Nama Peserta': participant.name,
+                'Tanggal': participant.date,
+                'Waktu': participant.time,
+                'Durasi (menit)': participant.duration,
+                'Nilai': participant.score,
+                'Jawaban Benar': participant.correct,
+                'Jawaban Salah': participant.wrong
+            }));
+            
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.json_to_sheet(dataWithRank);
+            XLSX.utils.book_append_sheet(wb, ws, 'Data Peserta');
+            
+            const fileName = `TryOut_AllParticipants_${new Date().toISOString().split('T')[0]}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+        }
+
+        function exportSingleToExcel(timestamp) {
+            const participant = participantsData.find(p => p.timestamp === timestamp);
+            if (!participant) return;
+            
+            const data = [{
+                'Nama Peserta': participant.name,
+                'Tanggal': participant.date,
+                'Waktu': participant.time,
+                'Durasi (menit)': participant.duration,
+                'Nilai': participant.score,
+                'Jawaban Benar': participant.correct,
+                'Jawaban Salah': participant.wrong
+            }];
+            
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.json_to_sheet(data);
+            XLSX.utils.book_append_sheet(wb, ws, 'Data Peserta');
+            
+            const fileName = `TryOut_${participant.name}_${participant.date.replace(/\//g, '-')}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+        }
+
+        function deleteParticipant(timestamp) {
+            if (confirm('Apakah Anda yakin ingin menghapus data peserta ini?')) {
+                participantsData = participantsData.filter(p => p.timestamp !== timestamp);
+                localStorage.setItem('participantsData', JSON.stringify(participantsData));
+                updateAdminStats();
+                displayParticipantsTable();
+            }
+        }
+
+        function clearAllData() {
+            if (confirm('Apakah Anda yakin ingin menghapus SEMUA data peserta? Tindakan ini tidak dapat dibatalkan!')) {
+                participantsData = [];
+                localStorage.removeItem('participantsData');
+                updateAdminStats();
+                displayParticipantsTable();
+                alert('Semua data telah dihapus!');
+            }
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'96be7c0bb7335cb5',t:'MTc1NDY1MDU1OS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
